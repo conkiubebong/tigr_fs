@@ -143,6 +143,20 @@ def _w(path: str) -> list[u16]:
     return wide(_ext(path))
 
 
+def _attributes(path: str) -> int:
+    """Get attributes, or return the negated Win32 error code."""
+    extended = _ext(path)
+    name: int = wide_block(extended)
+    result: int = int(GetFileAttributesW(name))
+    code: int = 0
+    if result == 4294967295:
+        code = last_error()
+    mem.free(name)
+    if result == 4294967295:
+        return -max(1, code)
+    return result
+
+
 def _is_sep(c: str) -> bool:
     return c == "/" or c == "\\"
 
@@ -310,8 +324,7 @@ def lstat(path: str) -> FileInfo:
 
 def exists(path: str) -> bool:
     """True when `stat(path)` succeeds (a dangling symlink is False)."""
-    name: list[u16] = _w(path)
-    if GetFileAttributesW(name) == u32(4294967295):
+    if _attributes(path) < 0:
         h: int = _open_query(path, True)
         if h == _INVALID:
             return False
@@ -475,8 +488,8 @@ def _delete_one(path: str, as_dir: bool) -> int:
         return 0
     code: int = last_error()
     if code == 5:
-        attrs: int = int(GetFileAttributesW(name))
-        if attrs != 4294967295 and (attrs & _READONLY) != 0:
+        attrs: int = _attributes(path)
+        if attrs >= 0 and (attrs & _READONLY) != 0:
             SetFileAttributesW(name, u32(attrs & 4294967294))
             if as_dir:
                 ok = int(RemoveDirectoryW(name)) != 0
@@ -490,9 +503,8 @@ def _delete_one(path: str, as_dir: bool) -> int:
 
 def remove_file(path: str) -> None:
     """Delete a file or a symlink to a file; raises FsError."""
-    name: list[u16] = _w(path)
-    attrs: int = int(GetFileAttributesW(name))
-    as_dir: bool = attrs != 4294967295 and (attrs & _DIRECTORY) != 0
+    attrs: int = _attributes(path)
+    as_dir: bool = attrs >= 0 and (attrs & _DIRECTORY) != 0
     if as_dir:
         raise _err("remove", path, 5)
     code: int = _delete_one(path, False)
@@ -509,10 +521,9 @@ def remove_dir(path: str) -> None:
 
 def remove(path: str) -> None:
     """Remove a file or an empty directory (Go os.Remove); raises FsError."""
-    name: list[u16] = _w(path)
-    attrs: int = int(GetFileAttributesW(name))
-    if attrs == 4294967295:
-        raise _err("remove", path, last_error())
+    attrs: int = _attributes(path)
+    if attrs < 0:
+        raise _err("remove", path, -attrs)
     code: int = _delete_one(path, (attrs & _DIRECTORY) != 0)
     if code != 0:
         raise _err("remove", path, code)
@@ -596,9 +607,9 @@ def read_text(path: str) -> str:
 
 def _apply_mode_new(path: str, mode: int) -> None:
     if (mode & 128) == 0:
-        name: list[u16] = _w(path)
-        attrs: int = int(GetFileAttributesW(name))
-        if attrs != 4294967295:
+        attrs: int = _attributes(path)
+        if attrs >= 0:
+            name: list[u16] = _w(path)
             SetFileAttributesW(name, u32(attrs | _READONLY))
 
 
@@ -760,10 +771,10 @@ def make_temp_dir(dir_path: str = "", prefix: str = "tmp") -> str:
 def set_mode(path: str, mode: int) -> None:
     """Set permissions. Windows keeps one bit: without the owner write bit (0o200) the
     file becomes read-only, with it writable (the same as Go's os.Chmod)."""
+    attrs: int = _attributes(path)
+    if attrs < 0:
+        raise _err("chmod", path, -attrs)
     name: list[u16] = _w(path)
-    attrs: int = int(GetFileAttributesW(name))
-    if attrs == 4294967295:
-        raise _err("chmod", path, last_error())
     if (mode & 128) != 0:
         attrs = attrs & 4294967294
     else:
