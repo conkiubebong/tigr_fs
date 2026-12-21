@@ -16,169 +16,367 @@ from tigrfs.walk import Walker
 import tigrfs.path as P
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def statx(dirfd: i32, path: int, flags: i32, mask: u32, buf: int) -> i32:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def statx(dirfd: i32, path: int, flags: i32, mask: u32, buf: int) -> i32:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def open64(path: int, flags: i32, mode: u32) -> i32:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def open64(path: int, flags: i32, mode: u32) -> i32:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def __close(fd: i32) -> i32:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def __close(fd: i32) -> i32:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def __read(fd: i32, buf: int, count: int) -> int:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def __read(fd: i32, buf: int, count: int) -> int:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def __write(fd: i32, buf: int, count: int) -> int:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def __write(fd: i32, buf: int, count: int) -> int:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def pread64(fd: i32, buf: int, count: int, offset: int) -> int:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def pread64(fd: i32, buf: int, count: int, offset: int) -> int:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def pwrite64(fd: i32, buf: int, count: int, offset: int) -> int:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def pwrite64(fd: i32, buf: int, count: int, offset: int) -> int:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def ftruncate64(fd: i32, length: int) -> i32:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def ftruncate64(fd: i32, length: int) -> i32:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def fsync(fd: i32) -> i32:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def fsync(fd: i32) -> i32:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def fchmod(fd: i32, mode: u32) -> i32:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def fchmod(fd: i32, mode: u32) -> i32:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def chmod(path: int, mode: u32) -> i32:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def chmod(path: int, mode: u32) -> i32:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def mkdir(path: int, mode: u32) -> i32:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def mkdir(path: int, mode: u32) -> i32:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def rmdir(path: int) -> i32:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def rmdir(path: int) -> i32:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def unlink(path: int) -> i32:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def unlink(path: int) -> i32:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def rename(source: int, target: int) -> i32:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def rename(source: int, target: int) -> i32:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def symlink(target: int, link: int) -> i32:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def symlink(target: int, link: int) -> i32:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def link(existing: int, new_path: int) -> i32:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def link(existing: int, new_path: int) -> i32:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def readlink(path: int, buf: int, size: int) -> int:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def readlink(path: int, buf: int, size: int) -> int:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def realpath(path: int, resolved: int) -> int:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def realpath(path: int, resolved: int) -> int:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def opendir(path: int) -> int:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def opendir(path: int) -> int:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def readdir(dir: int) -> int:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def readdir(dir: int) -> int:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def closedir(dir: int) -> i32:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def closedir(dir: int) -> i32:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def getcwd(buf: int, size: int) -> int:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def getcwd(buf: int, size: int) -> int:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def chdir(path: int) -> i32:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def chdir(path: int) -> i32:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def getenv(name: int) -> int:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def getenv(name: int) -> int:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def getpid() -> i32:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def getpid() -> i32:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def clock_gettime(clock: i32, ts: int) -> i32:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def clock_gettime(clock: i32, ts: int) -> i32:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def utimensat(dirfd: i32, path: int, times: int, flags: i32) -> i32:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def utimensat(dirfd: i32, path: int, times: int, flags: i32) -> i32:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def statvfs(path: int, buf: int) -> i32:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def statvfs(path: int, buf: int) -> i32:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def strerror(code: i32) -> int:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def strerror(code: i32) -> int:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def __errno_location() -> int:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def __errno_location() -> int:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def calloc(count: int, size: int) -> int:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def calloc(count: int, size: int) -> int:
     pass
+#endif
 
 
+#if feature("fs-android")
+@extern("C", dll="libc.so")
+def free(p: int) -> None:
+    pass
+#else
 @extern("C", dll="libc.so.6")
 def free(p: int) -> None:
     pass
+#endif
 
 
 IS_WINDOWS: bool = False

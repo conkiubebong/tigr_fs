@@ -2,6 +2,16 @@
 
 Verified targets are Windows x64 and Linux x64. macOS and Android have not been run.
 
+## Android build
+
+`tigrfs_linux.tg`'s libc externs bind to the glibc SONAME `libc.so.6` by default,
+which the Android native back ends refuse (ARM64 and ARMv7 direct imports require
+the bare `libc.so`, Android bionic's own name with no version suffix). Build an
+Android target of a program that imports `tigrfs_linux` with `--features
+fs-android` to switch every libc extern in that file to `dll="libc.so"`; a build
+without the feature keeps the Linux x64 binding unchanged. This only selects the
+import name — the adapter has not otherwise been run on a real Android device.
+
 | Topic | Windows (`tigrfs_windows`) | Linux (`tigrfs_linux`) |
 |---|---|---|
 | Needs | module `tigr_win32`, native build | glibc 2.28 or newer (`statx`) |
