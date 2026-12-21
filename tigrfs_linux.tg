@@ -1273,7 +1273,8 @@ def move_path(source: str, target: str) -> None:
 def dir_size(path: str) -> int:
     """Total size in bytes of the regular files below `path` (fs_extra dir::get_size)."""
     total: int = 0
-    for en in walk(path, -1, False, False):
+    entries: list[WalkEntry] = walk(path, -1, False, False)
+    for en in entries:
         if en.kind == FILE_REGULAR:
             total += lstat(en.path).size
     return total

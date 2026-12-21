@@ -657,13 +657,14 @@ def write_range(path: str, offset: int, data: list[int]) -> None:
     pos: int = 0
     n: int = len(data)
     written: list[u32] = [u32(0)]
+    chunk: list[u8] = []
     while pos < n:
         end: int = pos + _CHUNK
         if end > n:
             end = n
-        chunk: list[u8] = []
+        chunk.resize(end - pos)
         for i in range(pos, end):
-            chunk.append(u8(data[i]))
+            chunk[i - pos] = u8(data[i])
         if int(WriteFile(h, chunk, u32(end - pos), written, 0)) == 0:
             code2: int = last_error()
             CloseHandle(h)
@@ -940,7 +941,8 @@ def move_path(source: str, target: str) -> None:
 def dir_size(path: str) -> int:
     """Total size in bytes of the regular files below `path` (fs_extra dir::get_size)."""
     total: int = 0
-    for en in walk(path, -1, False, False):
+    entries: list[WalkEntry] = walk(path, -1, False, False)
+    for en in entries:
         if en.kind == FILE_REGULAR:
             total += lstat(en.path).size
     return total

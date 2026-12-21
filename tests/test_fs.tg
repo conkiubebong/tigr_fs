@@ -98,7 +98,8 @@ def test_basic(t: Tally, root: str) -> None:
     t.true("mode has owner read+write", (info.mode & 384) == 384)
     t.true("not readonly", not info.is_readonly())
     # ranges
-    t.true("range middle", F.read_range(f, 1000, 50) == data[1000:1050])
+    middle: list[int] = data[1000:1050]
+    t.true("range middle", F.read_range(f, 1000, 50) == middle)
     t.eq_int("range at end", len(F.read_range(f, 69990, 100)), 10)
     t.eq_int("range past end", len(F.read_range(f, 80000, 10)), 0)
     t.eq_int("range zero", len(F.read_range(f, 5, 0)), 0)
@@ -128,7 +129,13 @@ def test_basic(t: Tally, root: str) -> None:
     F.write_file(j(d, "big.bin"), big)
     t.eq_int("big size", F.stat(j(d, "big.bin")).size, 3000000)
     t.true("big roundtrip", F.read_file(j(d, "big.bin")) == big)
-    t.true("big range", F.read_range(j(d, "big.bin"), 1500000, 4) == big[1500000:1500004])
+    big_range: list[int] = big[1500000:1500004]
+    t.true("big range", F.read_range(j(d, "big.bin"), 1500000, 4) == big_range)
+    ranged: str = j(d, "big_range.bin")
+    F.write_range(ranged, 1, big)
+    boundary: list[int] = big[1048574:1048578]
+    t.true("write_range crosses chunk boundary", F.read_range(ranged, 1048575, 4) == boundary)
+    t.eq_int("write_range final size", F.file_size(ranged), len(big) + 1)
 
 
 def test_dirs(t: Tally, root: str) -> None:
@@ -177,12 +184,15 @@ def test_rename_copy(t: Tally, root: str) -> None:
     F.create_dir(d)
     F.write_file(j(d, "a"), [1, 2, 3])
     F.rename_path(j(d, "a"), j(d, "b"))
-    t.true("rename moved", (not F.exists(j(d, "a"))) and F.read_file(j(d, "b")) == [1, 2, 3])
+    t.true("rename removes source", not F.exists(j(d, "a")))
+    t.true("rename preserves contents", F.read_file(j(d, "b")) == [1, 2, 3])
     F.write_file(j(d, "c"), [9])
     F.rename_path(j(d, "c"), j(d, "b"))
     t.true("rename replaces file", F.read_file(j(d, "b")) == [9])
+    F.write_file(j(d, "b2"), [8, 7])
     F.copy_file(j(d, "b"), j(d, "b2"))
-    t.true("copy_file", F.read_file(j(d, "b2")) == [9] and F.exists(j(d, "b")))
+    t.true("copy_file truncates an existing target", F.read_file(j(d, "b2")) == [9])
+    t.true("copy_file preserves source", F.read_file(j(d, "b")) == [9])
     F.create_dir_all(j(d, "src/sub"))
     F.write_file(j(d, "src/x"), [1])
     F.write_file(j(d, "src/sub/y"), [2, 2])
@@ -286,7 +296,8 @@ def test_meta(t: Tally, root: str) -> None:
     u: str = j(d, "ünï-日本語.txt")
     F.write_file(u, [4, 5])
     t.true("unicode name read", F.read_file(u) == [4, 5])
-    t.true("unicode name listed", names(F.read_dir(d)).find("ünï-日本語.txt") >= 0)
+    unicode_entries: list[DirEntry] = F.read_dir(d)
+    t.true("unicode name listed", names(unicode_entries).find("ünï-日本語.txt") >= 0)
     # long path (> 260 characters)
     lp: str = d
     for i2 in range(6):
@@ -373,7 +384,8 @@ def test_junction(t: Tally, jdir: str) -> None:
     t.eq("walk does not enter junction", walk_text(jdir, F.walk(jdir)), "0d:. 1l:link 1d:target 2f:target/file.txt")
     t.eq("walk follows junction", walk_text(jdir, F.walk(jdir, -1, True)), "0d:. 1d:link 2f:link/file.txt 1d:target 2f:target/file.txt")
     F.remove_all(link)
-    t.true("remove_all junction removes the link only", not F.exists(link) and F.read_file(j(target, "file.txt")) == [49, 50, 51])
+    t.true("remove_all junction removes the link", not F.exists(link))
+    t.true("remove_all junction preserves target contents", F.read_file(j(target, "file.txt")) == [49, 50, 51])
 
 def test_external(t: Tally, fixture: str) -> None:
     """Files made by the test script (not by this program): bytes, Unicode names, folders."""
