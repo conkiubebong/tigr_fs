@@ -189,7 +189,8 @@ def current_dir() -> str:
     n: int = int(GetCurrentDirectoryW(u32(32768), buf))
     if n == 0:
         raise _err("getcwd", "", last_error())
-    return buf[0:n].decode_utf16()
+    used: list[u16] = buf[0:n]
+    return used.decode_utf16()
 
 
 def set_current_dir(path: str) -> None:
@@ -433,6 +434,28 @@ def read_dir(path: str) -> list[DirEntry]:
     return out
 
 
+def _directory_link_target(directory: str, name: str) -> str:
+    target: str = P.join(directory, name, True)
+    try:
+        if stat(target).kind == FILE_DIR:
+            return real_path(target)
+    except FsError:
+        pass
+    return ""
+
+
+def _walk_listing(w: Walker, directory: str, follow_links: bool, seen: dict[str, bool]) -> None:
+    entries: list[DirEntry] = read_dir(directory)
+    if follow_links:
+        for entry in entries:
+            if entry.kind == FILE_SYMLINK:
+                target: str = _directory_link_target(directory, entry.name)
+                if target != "" and target not in seen:
+                    seen[target] = True
+                    entry.kind = FILE_DIR
+    w.add_listing(directory, entries)
+
+
 def walk(root: str, max_depth: int = -1, follow_links: bool = False, contents_first: bool = False) -> list[WalkEntry]:
     """Walk a tree: `root` first, then its entries, depth first in name order.
 
@@ -453,22 +476,7 @@ def walk(root: str, max_depth: int = -1, follow_links: bool = False, contents_fi
         if d == "":
             break
         try:
-            entries: list[DirEntry] = read_dir(d)
-            if follow_links:
-                for e in entries:
-                    if e.kind == FILE_SYMLINK:
-                        target: str = P.join(d, e.name, True)
-                        try:
-                            if stat(target).kind == FILE_DIR:
-                                rp: str = real_path(target)
-                                if rp in seen:
-                                    e.kind = FILE_SYMLINK
-                                else:
-                                    seen[rp] = True
-                                    e.kind = FILE_DIR
-                        except FsError:
-                            pass
-            w.add_listing(d, entries)
+            _walk_listing(w, d, follow_links, seen)
         except FsError as ex:
             w.fail(d, str(ex))
     return w.ordered()
@@ -747,6 +755,13 @@ def make_temp_file(dir_path: str = "", prefix: str = "tmp", suffix: str = "") ->
     raise _err("make_temp_file", d, 80)
 
 
+def _try_temp_dir(path: str) -> int:
+    name: list[u16] = _w(path)
+    if int(CreateDirectoryW(name, 0)) != 0:
+        return 0
+    return last_error()
+
+
 def make_temp_dir(dir_path: str = "", prefix: str = "tmp") -> str:
     """Create a new empty directory with a unique name and return its path."""
     d: str = dir_path
@@ -756,10 +771,9 @@ def make_temp_dir(dir_path: str = "", prefix: str = "tmp") -> str:
     attempt: int = 0
     while attempt < 10000:
         candidate: str = P.join(d, temp_name(prefix, "", s[0], s[1], attempt), True)
-        name: list[u16] = _w(candidate)
-        if int(CreateDirectoryW(name, 0)) != 0:
+        code: int = _try_temp_dir(candidate)
+        if code == 0:
             return candidate
-        code: int = last_error()
         if code != 80 and code != 183:
             raise _err("make_temp_dir", candidate, code)
         attempt += 1

@@ -662,6 +662,14 @@ def _kind_of_dtype(t: int) -> int:
     return FILE_OTHER
 
 
+def _entry_kind(path: str, name: str) -> int:
+    entry_path: str = P.join(path, name, False)
+    try:
+        return _stat(entry_path, False, "lstat").kind
+    except FsError:
+        return FILE_OTHER
+
+
 def read_dir(path: str) -> list[DirEntry]:
     """Entries of a directory (not `.` or `..`), sorted by name, with their kinds."""
     out: list[DirEntry] = []
@@ -681,14 +689,33 @@ def read_dir(path: str) -> list[DirEntry]:
         t: int = mem.read_u8(ent + 18)
         k: int = _kind_of_dtype(t)
         if t == 0:
-            try:
-                k = _stat(P.join(path, name, False), False, "lstat").kind
-            except FsError:
-                k = FILE_OTHER
+            k = _entry_kind(path, name)
         out.append(DirEntry(name, k))
     closedir(d)
     sort_entries(out)
     return out
+
+
+def _directory_link_target(directory: str, name: str) -> str:
+    target: str = P.join(directory, name, False)
+    try:
+        if stat(target).kind == FILE_DIR:
+            return real_path(target)
+    except FsError:
+        pass
+    return ""
+
+
+def _walk_listing(w: Walker, directory: str, follow_links: bool, seen: dict[str, bool]) -> None:
+    entries: list[DirEntry] = read_dir(directory)
+    if follow_links:
+        for entry in entries:
+            if entry.kind == FILE_SYMLINK:
+                target: str = _directory_link_target(directory, entry.name)
+                if target != "" and target not in seen:
+                    seen[target] = True
+                    entry.kind = FILE_DIR
+    w.add_listing(directory, entries)
 
 
 def walk(root: str, max_depth: int = -1, follow_links: bool = False, contents_first: bool = False) -> list[WalkEntry]:
@@ -711,22 +738,7 @@ def walk(root: str, max_depth: int = -1, follow_links: bool = False, contents_fi
         if d == "":
             break
         try:
-            entries: list[DirEntry] = read_dir(d)
-            if follow_links:
-                for en in entries:
-                    if en.kind == FILE_SYMLINK:
-                        target: str = P.join(d, en.name, False)
-                        try:
-                            if stat(target).kind == FILE_DIR:
-                                rp: str = real_path(target)
-                                if rp in seen:
-                                    en.kind = FILE_SYMLINK
-                                else:
-                                    seen[rp] = True
-                                    en.kind = FILE_DIR
-                        except FsError:
-                            pass
-            w.add_listing(d, entries)
+            _walk_listing(w, d, follow_links, seen)
         except FsError as ex:
             w.fail(d, str(ex))
     return w.ordered()

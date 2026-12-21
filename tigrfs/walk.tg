@@ -58,13 +58,13 @@ class Walker:
         """Record the (sorted) entries of `dirpath`, queue its sub-directories."""
         depth: int = self._stack_depths.pop()
         self._stack_paths.pop()
-        subdirs: list[WalkEntry] = []
+        subdirs: list[str] = []
         base_index: int = len(self.results)
         for e in entries:
-            child: WalkEntry = WalkEntry(self._join(dirpath, e.name), e.name, depth + 1, e.kind)
-            self.results.append(child)
+            child_path: str = self._join(dirpath, e.name)
+            self.results.append(WalkEntry(child_path, e.name, depth + 1, e.kind))
             if e.kind == FILE_DIR and (self.max_depth < 0 or depth + 1 < self.max_depth):
-                subdirs.append(child)
+                subdirs.append(child_path)
         # Depth first: children of the first sub-directory must appear before its siblings.
         # We keep the flat results list in "directory then listing" order and reorder at the end.
         self._children[dirpath] = []
@@ -72,7 +72,7 @@ class Walker:
             self._children[dirpath].append(i)
         k: int = len(subdirs) - 1
         while k >= 0:
-            self._stack_paths.append(subdirs[k].path)
+            self._stack_paths.append(subdirs[k])
             self._stack_depths.append(depth + 1)
             k -= 1
 
@@ -94,11 +94,17 @@ class Walker:
         return out
 
     def _emit(self, idx: int, out: list[WalkEntry]) -> None:
-        entry: WalkEntry = self.results[idx]
+        path: str = self.results[idx].path
         if not self.contents_first:
-            out.append(entry)
-        if entry.path in self._children:
-            for c in self._children[entry.path]:
-                self._emit(c, out)
+            out.append(self._copy_entry(idx))
+        if path in self._children:
+            for i in range(len(self._children[path])):
+                self._emit(self._children[path][i], out)
         if self.contents_first:
-            out.append(entry)
+            out.append(self._copy_entry(idx))
+
+    def _copy_entry(self, idx: int) -> WalkEntry:
+        entry: WalkEntry = WalkEntry(self.results[idx].path, self.results[idx].name,
+                                     self.results[idx].depth, self.results[idx].kind)
+        entry.error = self.results[idx].error
+        return entry
