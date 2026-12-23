@@ -14,8 +14,14 @@
     "path",
     "symlink"
   ],
-  "latest": "v0.2.3",
+  "latest": "v0.2.4",
   "versions": {
+    "v0.2.4": {
+      "url": "https://github.com/conkiubebong/tigr_fs/releases/download/v0.2.4/tigr_fs-v0.2.4.zip",
+      "sha256": "bac9b60854d32af41b312587762799ec31d82014c0f16727026ea6bdc940b796",
+      "date": "2026-12-23",
+      "dependencies": { "tigr_win32": "v0.2.2" }
+    },
     "v0.1.0": {
       "url": "https://github.com/conkiubebong/tigr-fs/releases/download/v0.1.0/tigr-fs-v0.1.0.zip",
       "sha256": "b428d8d3ff71dfead5ca49779e702bfc8a6ca9437bf284ce65f2af2154b5bf83",
