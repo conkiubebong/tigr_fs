@@ -17,365 +17,560 @@ import tigrfs.path as P
 
 
 #if feature("fs-android")
-@extern("C", dll="libc.so")
+# Bionic. Pointers, size_t and ssize_t are 4 bytes on ARMv7 and 8 on ARM64, so each
+# symbol is declared with its C widths and wrapped to keep the `int` interface below.
+@extern("C", dll="libc.so", name="statx")
+def _c_statx(dirfd: i32, path: usize, flags: i32, mask: u32, buf: usize) -> i32:
+    pass
+
+
+def statx(dirfd: i32, path: int, flags: i32, mask: u32, buf: int) -> i32:
+    return _c_statx(dirfd, _arg(path), flags, mask, _arg(buf))
+
+
+@extern("C", dll="libc.so", name="open64")
+def _c_open64(path: usize, flags: i32, mode: u32) -> i32:
+    pass
+
+
+def open64(path: int, flags: i32, mode: u32) -> i32:
+    return _c_open64(_arg(path), flags, mode)
+
+
+@extern("C", dll="libc.so", name="close")
+def _c_close(fd: i32) -> i32:
+    pass
+
+
+def __close(fd: i32) -> i32:
+    return _c_close(fd)
+
+
+@extern("C", dll="libc.so", name="read")
+def _c_read(fd: i32, buf: usize, count: usize) -> isize:
+    pass
+
+
+def __read(fd: i32, buf: int, count: int) -> int:
+    return int(_c_read(fd, _arg(buf), usize(count)))
+
+
+@extern("C", dll="libc.so", name="write")
+def _c_write(fd: i32, buf: usize, count: usize) -> isize:
+    pass
+
+
+def __write(fd: i32, buf: int, count: int) -> int:
+    return int(_c_write(fd, _arg(buf), usize(count)))
+
+
+@extern("C", dll="libc.so", name="pread64")
+def _c_pread64(fd: i32, buf: usize, count: usize, offset: i64) -> isize:
+    pass
+
+
+def pread64(fd: i32, buf: int, count: int, offset: int) -> int:
+    return int(_c_pread64(fd, _arg(buf), usize(count), i64(offset)))
+
+
+@extern("C", dll="libc.so", name="pwrite64")
+def _c_pwrite64(fd: i32, buf: usize, count: usize, offset: i64) -> isize:
+    pass
+
+
+def pwrite64(fd: i32, buf: int, count: int, offset: int) -> int:
+    return int(_c_pwrite64(fd, _arg(buf), usize(count), i64(offset)))
+
+
+@extern("C", dll="libc.so", name="ftruncate64")
+def _c_ftruncate64(fd: i32, length: i64) -> i32:
+    pass
+
+
+def ftruncate64(fd: i32, length: int) -> i32:
+    return _c_ftruncate64(fd, i64(length))
+
+
+@extern("C", dll="libc.so", name="fsync")
+def _c_fsync(fd: i32) -> i32:
+    pass
+
+
+def fsync(fd: i32) -> i32:
+    return _c_fsync(fd)
+
+
+@extern("C", dll="libc.so", name="fchmod")
+def _c_fchmod(fd: i32, mode: u32) -> i32:
+    pass
+
+
+def fchmod(fd: i32, mode: u32) -> i32:
+    return _c_fchmod(fd, mode)
+
+
+@extern("C", dll="libc.so", name="chmod")
+def _c_chmod(path: usize, mode: u32) -> i32:
+    pass
+
+
+def chmod(path: int, mode: u32) -> i32:
+    return _c_chmod(_arg(path), mode)
+
+
+@extern("C", dll="libc.so", name="mkdir")
+def _c_mkdir(path: usize, mode: u32) -> i32:
+    pass
+
+
+def mkdir(path: int, mode: u32) -> i32:
+    return _c_mkdir(_arg(path), mode)
+
+
+@extern("C", dll="libc.so", name="rmdir")
+def _c_rmdir(path: usize) -> i32:
+    pass
+
+
+def rmdir(path: int) -> i32:
+    return _c_rmdir(_arg(path))
+
+
+@extern("C", dll="libc.so", name="unlink")
+def _c_unlink(path: usize) -> i32:
+    pass
+
+
+def unlink(path: int) -> i32:
+    return _c_unlink(_arg(path))
+
+
+@extern("C", dll="libc.so", name="rename")
+def _c_rename(source: usize, target: usize) -> i32:
+    pass
+
+
+def rename(source: int, target: int) -> i32:
+    return _c_rename(_arg(source), _arg(target))
+
+
+@extern("C", dll="libc.so", name="symlink")
+def _c_symlink(target: usize, link: usize) -> i32:
+    pass
+
+
+def symlink(target: int, link: int) -> i32:
+    return _c_symlink(_arg(target), _arg(link))
+
+
+@extern("C", dll="libc.so", name="link")
+def _c_link(existing: usize, new_path: usize) -> i32:
+    pass
+
+
+def link(existing: int, new_path: int) -> i32:
+    return _c_link(_arg(existing), _arg(new_path))
+
+
+@extern("C", dll="libc.so", name="readlink")
+def _c_readlink(path: usize, buf: usize, size: usize) -> isize:
+    pass
+
+
+def readlink(path: int, buf: int, size: int) -> int:
+    return int(_c_readlink(_arg(path), _arg(buf), usize(size)))
+
+
+@extern("C", dll="libc.so", name="realpath")
+def _c_realpath(path: usize, resolved: usize) -> usize:
+    pass
+
+
+def realpath(path: int, resolved: int) -> int:
+    return _address(_c_realpath(_arg(path), _arg(resolved)))
+
+
+@extern("C", dll="libc.so", name="getcwd")
+def _c_getcwd(buf: usize, size: usize) -> usize:
+    pass
+
+
+def getcwd(buf: int, size: int) -> int:
+    return _address(_c_getcwd(_arg(buf), usize(size)))
+
+
+@extern("C", dll="libc.so", name="chdir")
+def _c_chdir(path: usize) -> i32:
+    pass
+
+
+def chdir(path: int) -> i32:
+    return _c_chdir(_arg(path))
+
+
+@extern("C", dll="libc.so", name="getenv")
+def _c_getenv(name: usize) -> usize:
+    pass
+
+
+def getenv(name: int) -> int:
+    return _address(_c_getenv(_arg(name)))
+
+
+@extern("C", dll="libc.so", name="getpid")
+def _c_getpid() -> i32:
+    pass
+
+
+def getpid() -> i32:
+    return _c_getpid()
+
+
+@extern("C", dll="libc.so", name="opendir")
+def _c_opendir(path: usize) -> usize:
+    pass
+
+
+def opendir(path: int) -> int:
+    return _address(_c_opendir(_arg(path)))
+
+
+@extern("C", dll="libc.so", name="readdir")
+def _c_readdir(dir: usize) -> usize:
+    pass
+
+
+def readdir(dir: int) -> int:
+    return _address(_c_readdir(_arg(dir)))
+
+
+@extern("C", dll="libc.so", name="closedir")
+def _c_closedir(dir: usize) -> i32:
+    pass
+
+
+def closedir(dir: int) -> i32:
+    return _c_closedir(_arg(dir))
+
+
+@extern("C", dll="libc.so", name="calloc")
+def _c_calloc(count: usize, size: usize) -> usize:
+    pass
+
+
+def calloc(count: int, size: int) -> int:
+    return _address(_c_calloc(usize(count), usize(size)))
+
+
+@extern("C", dll="libc.so", name="free")
+def _c_free(p: usize) -> None:
+    pass
+
+
+def free(p: int) -> None:
+    _c_free(_arg(p))
+
+
+@extern("C", dll="libc.so", name="clock_gettime")
+def _c_clock_gettime(clock: i32, ts: list[int]) -> i32:
+    pass
+
+
+def clock_gettime(clock: i32, ts: int) -> i32:
+    return _c_clock_gettime(clock, ts)
+
+
+@extern("C", dll="libc.so", name="utimensat")
+def _c_utimensat(dirfd: i32, path: usize, times: usize, flags: i32) -> i32:
+    pass
+
+
+def utimensat(dirfd: i32, path: int, times: int, flags: i32) -> i32:
+    return _c_utimensat(dirfd, _arg(path), _arg(times), flags)
+
+
+@extern("C", dll="libc.so", name="statvfs")
+def _c_statvfs(path: usize, buf: usize) -> i32:
+    pass
+
+
+def statvfs(path: int, buf: int) -> i32:
+    return _c_statvfs(_arg(path), _arg(buf))
+
+
+@extern("C", dll="libc.so", name="strerror")
+def _c_strerror(code: i32) -> usize:
+    pass
+
+
+def strerror(code: i32) -> int:
+    return _address(_c_strerror(code))
+
+
+@extern("C", dll="libc.so", name="__errno")
+def _c_errno_location() -> usize:
+    pass
+
+
+def __errno_location() -> int:
+    return _address(_c_errno_location())
+
+
+_LONG_32: list[bool] = []
+
+
+def _arg(a: int) -> usize:
+    """`a` as a C pointer argument, bit for bit: bionic tags heap pointers in the top
+    byte on ARM64, so they are negative as `int`; on ARMv7 the low 32 bits are kept."""
+    return i64(a).wrapping_into(usize)
+
+
+def _address(p: usize) -> int:
+    """The `int` address of a pointer a C call returned (the reverse of `_arg`)."""
+    return int(p.wrapping_into(i64))
+
+def _long_is_32() -> bool:
+    """True on ARMv7, where bionic's C `long` is 4 bytes: a timespec then fits in the
+    first eight bytes and leaves the second word as it was."""
+    if len(_LONG_32) == 0:
+        ts: list[int] = [0, -1]
+        _c_clock_gettime(i32(1), ts)
+        _LONG_32.append(ts[1] == -1)
+    return _LONG_32[0]
+
+
+def _ts_sec(ts: int) -> int:
+    if _long_is_32():
+        return mem.read_u32(ts)
+    return _u64(ts)
+
+
+def _ts_nsec(ts: int) -> int:
+    if _long_is_32():
+        return mem.read_u32(ts + 4)
+    return _u64(ts + 8)
+
+
+def _write_times(ts: int, sec: int, nsec: int) -> bool:
+    """Fill the two timespec of utimensat: access time omitted (UTIME_OMIT, 1073741822),
+    modification time as given. False when `sec` does not fit a 32-bit time_t."""
+    if _long_is_32():
+        if sec < -2147483648 or sec > 2147483647:
+            return False
+        mem.write_u32(ts + 4, 1073741822)
+        mem.write_u32(ts + 8, sec)
+        mem.write_u32(ts + 12, nsec)
+    else:
+        mem.write_u32(ts + 8, 1073741822)
+        mem.write_u32(ts + 12, 0)
+        mem.write_u32(ts + 16, sec % 4294967296)
+        mem.write_u32(ts + 20, sec // 4294967296)
+        mem.write_u32(ts + 24, nsec)
+    return True
+
+
+def _vfs_free(buf: int) -> int:
+    """f_frsize * f_bavail of a struct statvfs."""
+    if _long_is_32():
+        return mem.read_u32(buf + 4) * mem.read_u32(buf + 16)
+    return _u64(buf + 8) * _u64(buf + 32)
+
+
+# asm-generic values that differ on ARM from x86-64.
+_O_DIRECTORY: int = 16384
+_O_NOFOLLOW: int = 32768
+#else
+@extern("C", dll="libc.so.6")
 def statx(dirfd: i32, path: int, flags: i32, mask: u32, buf: int) -> i32:
     pass
-#else
-@extern("C", dll="libc.so.6")
-def statx(dirfd: i32, path: int, flags: i32, mask: u32, buf: int) -> i32:
-    pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def open64(path: int, flags: i32, mode: u32) -> i32:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def open64(path: int, flags: i32, mode: u32) -> i32:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def __close(fd: i32) -> i32:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def __close(fd: i32) -> i32:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def __read(fd: i32, buf: int, count: int) -> int:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def __read(fd: i32, buf: int, count: int) -> int:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def __write(fd: i32, buf: int, count: int) -> int:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def __write(fd: i32, buf: int, count: int) -> int:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def pread64(fd: i32, buf: int, count: int, offset: int) -> int:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def pread64(fd: i32, buf: int, count: int, offset: int) -> int:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def pwrite64(fd: i32, buf: int, count: int, offset: int) -> int:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def pwrite64(fd: i32, buf: int, count: int, offset: int) -> int:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def ftruncate64(fd: i32, length: int) -> i32:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def ftruncate64(fd: i32, length: int) -> i32:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def fsync(fd: i32) -> i32:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def fsync(fd: i32) -> i32:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def fchmod(fd: i32, mode: u32) -> i32:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def fchmod(fd: i32, mode: u32) -> i32:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def chmod(path: int, mode: u32) -> i32:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def chmod(path: int, mode: u32) -> i32:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def mkdir(path: int, mode: u32) -> i32:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def mkdir(path: int, mode: u32) -> i32:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def rmdir(path: int) -> i32:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def rmdir(path: int) -> i32:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def unlink(path: int) -> i32:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def unlink(path: int) -> i32:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def rename(source: int, target: int) -> i32:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def rename(source: int, target: int) -> i32:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def symlink(target: int, link: int) -> i32:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def symlink(target: int, link: int) -> i32:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def link(existing: int, new_path: int) -> i32:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def link(existing: int, new_path: int) -> i32:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def readlink(path: int, buf: int, size: int) -> int:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def readlink(path: int, buf: int, size: int) -> int:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def realpath(path: int, resolved: int) -> int:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def realpath(path: int, resolved: int) -> int:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def opendir(path: int) -> int:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def opendir(path: int) -> int:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def readdir(dir: int) -> int:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def readdir(dir: int) -> int:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def closedir(dir: int) -> i32:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def closedir(dir: int) -> i32:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def getcwd(buf: int, size: int) -> int:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def getcwd(buf: int, size: int) -> int:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def chdir(path: int) -> i32:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def chdir(path: int) -> i32:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def getenv(name: int) -> int:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def getenv(name: int) -> int:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def getpid() -> i32:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def getpid() -> i32:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def clock_gettime(clock: i32, ts: int) -> i32:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def clock_gettime(clock: i32, ts: int) -> i32:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def utimensat(dirfd: i32, path: int, times: int, flags: i32) -> i32:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def utimensat(dirfd: i32, path: int, times: int, flags: i32) -> i32:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def statvfs(path: int, buf: int) -> i32:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def statvfs(path: int, buf: int) -> i32:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def strerror(code: i32) -> int:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def strerror(code: i32) -> int:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def __errno_location() -> int:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def __errno_location() -> int:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def calloc(count: int, size: int) -> int:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def calloc(count: int, size: int) -> int:
     pass
-#endif
 
 
-#if feature("fs-android")
-@extern("C", dll="libc.so")
-def free(p: int) -> None:
-    pass
-#else
 @extern("C", dll="libc.so.6")
 def free(p: int) -> None:
     pass
+
+
+def _ts_sec(ts: int) -> int:
+    return _u64(ts)
+
+
+def _ts_nsec(ts: int) -> int:
+    return _u64(ts + 8)
+
+
+def _write_times(ts: int, sec: int, nsec: int) -> bool:
+    """Fill the two timespec of utimensat: access time omitted (UTIME_OMIT, 1073741822),
+    modification time as given."""
+    mem.write_u32(ts + 8, 1073741822)
+    mem.write_u32(ts + 12, 0)
+    mem.write_u32(ts + 16, sec % 4294967296)
+    mem.write_u32(ts + 20, sec // 4294967296)
+    mem.write_u32(ts + 24, nsec)
+    return True
+
+
+def _vfs_free(buf: int) -> int:
+    """f_frsize * f_bavail of a struct statvfs."""
+    return _u64(buf + 8) * _u64(buf + 32)
+
+
+_O_DIRECTORY: int = 65536
+_O_NOFOLLOW: int = 131072
 #endif
 
 
@@ -390,8 +585,6 @@ _O_CREAT: int = 64
 _O_EXCL: int = 128
 _O_TRUNC: int = 512
 _O_APPEND: int = 1024
-_O_DIRECTORY: int = 65536
-_O_NOFOLLOW: int = 131072
 _O_CLOEXEC: int = 524288
 _CHUNK: int = 1048576
 
@@ -988,7 +1181,7 @@ def monotonic_millis() -> int:
     """Milliseconds on CLOCK_MONOTONIC; only differences mean something."""
     ts: int = calloc(16, 1)
     clock_gettime(i32(1), ts)
-    v: int = _u64(ts) * 1000 + _u64(ts + 8) // 1000000
+    v: int = _ts_sec(ts) * 1000 + _ts_nsec(ts) // 1000000
     free(ts)
     return v
 
@@ -996,7 +1189,7 @@ def monotonic_millis() -> int:
 def _seeds() -> list[int]:
     ts: int = calloc(16, 1)
     clock_gettime(i32(1), ts)
-    a: int = _u64(ts + 8) + _u64(ts) * 1000003
+    a: int = _ts_nsec(ts) + _ts_sec(ts) * 1000003
     free(ts)
     return [a & 2147483647, int(getpid())]
 
@@ -1177,14 +1370,11 @@ def set_modified(path: str, sec: int, nsec: int = 0) -> None:
     """Set the modification time (seconds and nanoseconds since 1970-01-01 UTC)."""
     c: int = _cstr(path)
     ts: int = calloc(32, 1)
-    # access time: UTIME_OMIT (1073741822), modification time: given
-    mem.write_u32(ts + 8, 1073741822)
-    mem.write_u32(ts + 12, 0)
-    mem.write_u32(ts + 16, sec % 4294967296)
-    mem.write_u32(ts + 20, sec // 4294967296)
-    mem.write_u32(ts + 24, nsec)
-    rc: int = int(utimensat(i32(_AT_FDCWD), c, ts, i32(0)))
-    e: int = _errno()
+    rc: int = -1
+    e: int = 75  # EOVERFLOW
+    if _write_times(ts, sec, nsec):
+        rc = int(utimensat(i32(_AT_FDCWD), c, ts, i32(0)))
+        e = _errno()
     free(c)
     free(ts)
     if rc != 0:
@@ -1290,6 +1480,6 @@ def free_space(path: str) -> int:
     if rc != 0:
         free(buf)
         raise _err_code("free_space", path, e)
-    v: int = _u64(buf + 8) * _u64(buf + 32)
+    v: int = _vfs_free(buf)
     free(buf)
     return v

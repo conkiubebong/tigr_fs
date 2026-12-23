@@ -1,6 +1,6 @@
 # Platforms
 
-Verified targets are Windows x64 and Linux x64. macOS and Android have not been run.
+Verified targets are Windows x64 and Linux x64. macOS has not been run; Android only as described below.
 
 ## Android build
 
@@ -9,8 +9,16 @@ which the Android native back ends refuse (ARM64 and ARMv7 direct imports requir
 the bare `libc.so`, Android bionic's own name with no version suffix). Build an
 Android target of a program that imports `tigrfs_linux` with `--features
 fs-android` to switch every libc extern in that file to `dll="libc.so"`; a build
-without the feature keeps the Linux x64 binding unchanged. This only selects the
-import name — the adapter has not otherwise been run on a real Android device.
+without the feature keeps the Linux x64 binding unchanged. With the feature the
+file declares the bionic C widths (4 byte pointers and `size_t` on ARMv7), the
+bionic `__errno` and the ARM `open` flags; the public functions are the same.
+
+Run on an Android 16 phone (ARM64 and ARMv7) from `/data/local/tmp`: whole-file
+and range I/O, stat, symlinks, atomic write, copy, rename, temporary files, free
+space and the clock. `statx` needs Android 11 (API 30). Known limits of the ARM
+compiler back ends (DaoMai 0.2.38): some builds that call `read_file` or
+`copy_file` stop with `value is undefined`, and on ARMv7 `read_dir` (and so
+`walk`, `remove_all`, `copy_dir`) aborts when it sorts the entries.
 
 | Topic | Windows (`tigrfs_windows`) | Linux (`tigrfs_linux`) |
 |---|---|---|
