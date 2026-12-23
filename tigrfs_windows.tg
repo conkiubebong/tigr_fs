@@ -325,13 +325,17 @@ def lstat(path: str) -> FileInfo:
 
 def exists(path: str) -> bool:
     """True when `stat(path)` succeeds (a dangling symlink is False)."""
-    if _attributes(path) < 0:
-        h: int = _open_query(path, True)
-        if h == _INVALID:
-            return False
-        CloseHandle(h)
+    attrs: int = _attributes(path)
+    if attrs >= 0 and (attrs & _REPARSE) == 0:
+        return True
+    # A reparse point has attributes of its own even when its target is gone,
+    # so follow it. A locked file (sharing or lock violation) does exist.
+    h: int = _open_query(path, True)
+    if h == _INVALID:
+        code: int = last_error()
+        return code == 32 or code == 33
+    CloseHandle(h)
     return True
-
 
 def is_file(path: str) -> bool:
     """True for an existing regular file."""
