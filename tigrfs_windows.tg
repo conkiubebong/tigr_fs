@@ -21,6 +21,7 @@ from win32.errors import last_error, error_text
 from win32.file import CreateFileW, ReadFile, WriteFile, CloseHandle, SetFilePointerEx, FlushFileBuffers
 from win32.file import CreateDirectoryW, DeleteFileW, RemoveDirectoryW, MoveFileExW, CopyFileW
 from win32.file import FindFirstFileW, FindNextFileW, FindClose, GetFileAttributesW
+from win32.file import File, open_read, FILE_BEGIN
 from win32.file import read_file as _w32_read_file
 from win32.file import read_range_file as _w32_read_range
 from win32.file import write_file as _w32_write_file
@@ -589,19 +590,63 @@ def rename_path(source: str, target: str) -> None:
 
 def read_file(path: str) -> list[int]:
     """The whole file as byte values."""
-    out: list[int] = []
-    code: int = _w32_read_file(_ext(path), out)
-    if code != 0:
-        raise _err("read", path, code)
-    return out
+    return read_range(path, 0, 9223372036854775807)
 
 
 def read_range(path: str, offset: int, count: int) -> list[int]:
     """Up to `count` bytes starting at `offset` (fewer at the end of the file)."""
+    f: File = open_read(_ext(path))
+    if not f.valid:
+        raise _err("read", path, f.code)
+    size: int = f.size()
     out: list[int] = []
-    code: int = _w32_read_range(_ext(path), offset, count, out)
-    if code != 0:
-        raise _err("read", path, code)
+    if size <= 0:
+        # Devices and the like report no length: read until the end instead.
+        f.close()
+        code: int = 0
+        if count == 9223372036854775807:
+            code = _w32_read_file(_ext(path), out)
+        else:
+            code = _w32_read_range(_ext(path), offset, count, out)
+        if code != 0:
+            raise _err("read", path, code)
+        return out
+    if offset > 0 and not f.seek(offset, FILE_BEGIN):
+        code2: int = f.code
+        f.close()
+        raise _err("seek", path, code2)
+    want: int = size
+    if offset > 0:
+        want = size - offset
+    if want > count:
+        want = count
+    if want <= 0:
+        f.close()
+        return out
+    # The list is sized once and filled by index: appending byte by byte is
+    # several times slower.
+    out.resize(want)
+    block: int = mem.alloc(_CHUNK)
+    at: int = 0
+    while at < want:
+        take: int = want - at
+        if take > _CHUNK:
+            take = _CHUNK
+        got: int = f.read_block(block, take)
+        if got < 0:
+            code3: int = f.code
+            mem.free(block)
+            f.close()
+            raise _err("read", path, code3)
+        if got == 0:
+            break
+        for i in range(got):
+            out[at + i] = mem.read_u8(block + i)
+        at += got
+    mem.free(block)
+    f.close()
+    if at < want:
+        return out[0:at]
     return out
 
 
@@ -658,23 +703,12 @@ def write_range(path: str, offset: int, data: list[int]) -> None:
         code: int = last_error()
         CloseHandle(h)
         raise _err("seek", path, code)
-    pos: int = 0
-    n: int = len(data)
-    written: list[u32] = [u32(0)]
-    chunk: list[u8] = []
-    while pos < n:
-        end: int = pos + _CHUNK
-        if end > n:
-            end = n
-        chunk.resize(end - pos)
-        for i in range(pos, end):
-            chunk[i - pos] = u8(data[i])
-        if int(WriteFile(h, chunk, u32(end - pos), written, 0)) == 0:
-            code2: int = last_error()
-            CloseHandle(h)
-            raise _err("write", path, code2)
-        pos = end
-    CloseHandle(h)
+    f: File = File(h, path, 0)
+    if not f.write(data):
+        code2: int = f.code
+        f.close()
+        raise _err("write", path, code2)
+    f.close()
 
 
 def truncate(path: str, size: int) -> None:

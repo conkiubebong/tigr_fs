@@ -14,3 +14,7 @@
 | [Testing and performance](testing.md) | run the tests, golden vectors, measured speed |
 
 The source map is [MODULE_MAP.md](../MODULE_MAP.md).
+
+## Faster whole-file I/O (Windows)
+
+`read_file`, `read_range` and `write_range` move data in large blocks. The API is unchanged.
