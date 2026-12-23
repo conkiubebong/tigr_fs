@@ -9,6 +9,11 @@ param(
     [string]$Distro = 'Debian'
 )
 $ErrorActionPreference = 'Stop'
+if (-not $NoLinux) {
+    $wslReady = $false
+    try { & wsl.exe -d $Distro -e true *> $null; $wslReady = ($LASTEXITCODE -eq 0) } catch { }
+    if (-not $wslReady) { $NoLinux = $true; Write-Host 'WSL distribution not available: Linux steps skipped' }
+}
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 $fail = 0
