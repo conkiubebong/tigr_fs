@@ -759,38 +759,42 @@ def lstat(path: str) -> FileInfo:
     return i
 
 
+def _probe_kind(path: str, follow: bool) -> int:
+    """The FILE_* kind of `path`, or -1 when it cannot be read. Nothing is raised: the
+    predicates below answer "no" often, and a raised and caught FsError is not freed
+    by the compiler when the raise takes the result of a call."""
+    c: int = _cstr(path)
+    buf: int = calloc(256, 1)
+    flags: int = 0
+    if not follow:
+        flags = _AT_SYMLINK_NOFOLLOW
+    rc: int = int(statx(i32(_AT_FDCWD), c, i32(flags), u32(2047), buf))
+    free(c)
+    kind: int = -1
+    if rc == 0:
+        kind = _kind_of_mode(mem.read_u16(buf + 28))
+    free(buf)
+    return kind
+
+
 def exists(path: str) -> bool:
     """True when `stat(path)` succeeds (a dangling symlink is False)."""
-    try:
-        _stat(path, True, "stat")
-        return True
-    except FsError:
-        return False
+    return _probe_kind(path, True) != -1
 
 
 def is_file(path: str) -> bool:
     """True for an existing regular file."""
-    try:
-        return _stat(path, True, "stat").kind == FILE_REGULAR
-    except FsError:
-        return False
+    return _probe_kind(path, True) == FILE_REGULAR
 
 
 def is_dir(path: str) -> bool:
     """True for an existing directory (a symlink to one counts)."""
-    try:
-        return _stat(path, True, "stat").kind == FILE_DIR
-    except FsError:
-        return False
+    return _probe_kind(path, True) == FILE_DIR
 
 
 def is_symlink(path: str) -> bool:
     """True when the path itself is a symlink."""
-    try:
-        return _stat(path, False, "lstat").kind == FILE_SYMLINK
-    except FsError:
-        return False
-
+    return _probe_kind(path, False) == FILE_SYMLINK
 
 def is_dir_symlink(path: str) -> bool:
     """True when `path` is a symlink that points at a directory."""
